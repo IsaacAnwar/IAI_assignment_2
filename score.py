@@ -31,7 +31,7 @@ def score():
     data["absolute"] = data.error.abs()
     data["relative"] = data.absolute / data.actual
     data["volume"] = pd.cut(x.town_sales, [-1, 0, 9, 99, np.inf],
-                            labels=["None", "1-9", "10-99", "100+"])
+                            labels=["0 sales", "1-9", "10-99", "100+"])
     data["price_band"] = pd.cut(truth, [0, 100000, 300000, 600000, 1000000],
                                 labels=["Up to 100k", "100k to 300k", "300k to 600k", "Over 600k"])
     data["complexity"] = np.where(data.parcels == 1, "One parcel", "Several parcels")
@@ -47,6 +47,10 @@ def score():
         for col in ["volume", "complexity"]:
             reports[kind + " by " + col] = summarize(subset, col)
     result = pd.concat(reports, names=["comparison"]).reset_index(level=0)
+    # Contributions to the two error totals, always relative to all of December.
+    result["sale_share"] = result.n / len(data)
+    result["squared_error_share"] = result.n * result.rmse**2 / data.squared.sum()
+    result["relative_error_share"] = result.n * result.mre / data.relative.sum()
     result.to_csv(ROOT / "test_results.csv", index=False)
     print(result.round(4).to_string(index=False))
 
