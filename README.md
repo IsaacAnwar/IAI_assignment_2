@@ -44,16 +44,19 @@ next to the code as dvf.csv.gz.
 
 split.py writes development.pkl for January through November and test.csv for
 December, with all 40 original columns. train.py uses January through June as a
-fixed reference table. It compares models on three folds of July through November
-and saves the model with the lowest average validation RMSE. The fold scores
-are in validation.csv. Model fitting uses seed 42. A new run can differ slightly
+fixed reference table. It runs a GridSearchCV over linear regression, a decision tree and random
+forests with 3-fold cross-validation, scored on RMSE and MRE, and refits the
+model with the lowest mean validation RMSE. The fold scores are in validation.csv.
+feature_sets.csv compares three feature sets with cross_val_score, and
+feature_importances.csv and feature_importances.png show the importances of the
+selected model. Model fitting uses seed 42. A new run can differ slightly
 across systems. Only open model and pickle files from a trusted source.
 
 ## Course material
 
 - [Assignment brief](https://ecampus.esade.edu/mod/resource/view.php?id=5739604)
 - [Lecture 6](https://ecampus.esade.edu/mod/folder/view.php?id=5739481) and [Lyon practice](https://ecampus.esade.edu/mod/folder/view.php?id=5739484) cover data cleaning, aggregation and earlier postcode prices.
-- [Lecture 14](https://ecampus.esade.edu/mod/folder/view.php?id=5739508) and [Lecture 15](https://ecampus.esade.edu/mod/folder/view.php?id=5739514) cover errors, holdouts and cross-validation.
+- [Lecture 14](https://ecampus.esade.edu/mod/folder/view.php?id=5739508) and [Lecture 15](https://ecampus.esade.edu/mod/folder/view.php?id=5739514) cover errors, holdouts, cross-validation, GridSearchCV (slides 23 to 29) and comparing several models in one param_grid.
 - [Lecture 17](https://ecampus.esade.edu/mod/folder/view.php?id=5739520), [Practice 19](https://ecampus.esade.edu/mod/folder/view.php?id=5739529) and the [sklearn reference](https://ecampus.esade.edu/mod/resource/view.php?id=5739619) cover trees, random forests and their parameters.
 
 ## AI use
