@@ -23,10 +23,9 @@ filters predictions using a price.
 
 For the supplied December file, run these checks.
 
-    python check_bundles.py
     python score.py
 
-The second command requires known prices. It matches keys before computing
+This command requires known prices. It matches keys before computing
 errors and writes test_results.csv. MRE is a fraction. Mean error is predicted
 minus recorded euros. The 20% column counts errors relative to the recorded price.
 
@@ -35,15 +34,13 @@ minus recorded euros. The 20% column counts errors relative to the recorded pric
 Run these commands in the project folder. Use a separate copy if you want to
 keep the supplied files unchanged. Training uses several GB of RAM.
 
-    python download.py
     python split.py
     python train.py
     python evaluate.py
     python score.py
 
-download.py checks the SHA-256 digest of the [assigned DVF file](https://www.data.gouv.fr/api/1/datasets/r/b3a0c6d2-2a5a-45a3-81a8-9e860caf5e14).
-If needed, download the [October 2026 snapshot](https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/20261020-114721/full-2025.csv.gz)
-as dvf.csv.gz next to the scripts and run download.py to verify it.
+Put the course's 2025 DVF file (Moodle link: https://ecampus.esade.edu/mod/url/view.php?id=5916097)
+next to the code as dvf.csv.gz.
 
 split.py writes development.pkl for January through November and test.csv for
 December, with all 40 original columns. train.py uses January through June as a
