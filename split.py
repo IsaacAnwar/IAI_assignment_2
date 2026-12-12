@@ -26,7 +26,7 @@ def prepare():
     dev[PRICE] = price.reindex(dev.index)
     assert dev[PRICE].notna().all()
     print("Development bundles:", len(dev))
-    print(pd.crosstab(dev.kind, dev.date < "2025-07-01"))
+    print(pd.crosstab(dev.kind, dev.date.str[:7]))
     print(dev.describe().T.to_string())
     dev.to_pickle(ROOT / "development.pkl")
 

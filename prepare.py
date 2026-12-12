@@ -5,6 +5,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 KEY = ["id_mutation", "numero_disposition"]
 PRICE = "valeur_fonciere"
+# Land-use codes for crops, meadows, vines and moors.
+FARM = ["T", "P", "PA", "PC", "PE", "PH", "VI", "VE", "L", "LB"]
 LOTS = [f"lot{i}_numero" for i in range(1, 6)]
 CARREZ = [f"lot{i}_surface_carrez" for i in range(1, 6)]
 TEXT = KEY + ["date_mutation", "nature_mutation", "id_parcelle", "code_commune",
@@ -45,7 +47,13 @@ def bundle_rows(df):
     ).copy()
     plots["building_land"] = plots.surface_terrain.where(plots.code_nature_culture == "AB", 0)
     plots["ground"] = plots.surface_terrain.where(plots.code_nature_culture == "S", 0)
-    land = plots.groupby(KEY, sort=False)[["surface_terrain", "building_land", "ground"]].sum()
+    # A garden, a forest and a field sell for very different prices per square metre.
+    culture = plots.code_nature_culture.fillna("")
+    plots["garden"] = plots.surface_terrain.where(culture.isin(["J", "AG"]), 0)
+    plots["wood"] = plots.surface_terrain.where(culture.str.startswith("B"), 0)
+    plots["farm"] = plots.surface_terrain.where(culture.isin(FARM), 0)
+    uses = ["surface_terrain", "building_land", "ground", "garden", "wood", "farm"]
+    land = plots.groupby(KEY, sort=False)[uses].sum()
 
     # Count the same measured lot once even if it appears in different columns.
     areas = []
