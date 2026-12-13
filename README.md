@@ -1,66 +1,88 @@
-# French property sales, 2025
+# French property sales in 2025
 
-Introduction to Artificial Intelligence, Assignment 2
-
-The target is the euro price of a Vente bundle. The key is the pair
-id_mutation and numero_disposition. Load both as strings to keep leading zeros.
+Group K, Introduction to Artificial Intelligence, Assignment 2
 
 ## Run the submitted model
 
-Use Python 3.12 in a clean environment. Extract code.zip into its own folder.
-The zip includes model.joblib and test.csv. For a Git clone, get code.zip from
-the private release or rebuild both files using the next section.
+Use Python 3.12. Extract the entire code.zip into a new directory. Both
+model.joblib and test.csv are included in the release archive. If you cloned
+the repository, download [the release](https://github.com/IsaacAnwar/IAI_assignment_2/releases/latest)
+or follow the training instructions below.
 
     python -m pip install -r requirements.txt
     python evaluate.py
 
-This runs offline after installation. The script reads test.csv beside it
-and replaces predictions.csv there. Columns are id_mutation, numero_disposition
-and prediction. The input must contain the original DVF fields. It can have a
-blank or absent valeur_fonciere. The grader can replace test.csv with another
-file of eligible sales. The script ignores other transaction types and never
-filters predictions using a price.
+The script reads test.csv beside it and writes predictions.csv in the same
+directory. Each Vente bundle gets one prediction in euros. Read id_mutation
+and numero_disposition as strings to keep leading zeros. Replace test.csv with
+another eligible extract to score other sales. The script ignores the price
+column and also works without it. It does not need the training data or an
+internet connection after installation.
 
-For the supplied December file, run these checks.
+For the supplied December file, run the following command to match predictions
+to recorded prices and produce test_results.csv.
 
     python score.py
 
-This command requires known prices. It matches keys before computing
-errors and writes test_results.csv. MRE is a fraction. Mean error is predicted
-minus recorded euros. The 20% column counts errors relative to the recorded price.
+MRE is a fraction. Mean error is predicted price minus recorded price. The
+20% column is the fraction within 20% of the recorded sale price.
 
-## Reproduce training
+## Reproduce the analysis
 
-Run these commands in the project folder. Use a separate copy if you want to
-keep the supplied files unchanged. Training uses several GB of RAM.
+Download the [Moodle dataset](https://ecampus.esade.edu/mod/url/view.php?id=5916097)
+or [the exact 2025 snapshot](https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/20261020-114721/full-2025.csv.gz).
+Save it as dvf.csv.gz next to the scripts. Use a separate directory if you
+want to preserve the supplied test file, fitted forests and results.
 
     python split.py
     python train.py
     python evaluate.py
     python score.py
 
-Put the course's 2025 DVF file (Moodle link: https://ecampus.esade.edu/mod/url/view.php?id=5916097)
-next to the code as dvf.csv.gz.
+The split writes development.pkl for January through November and test.csv
+with all 40 original fields for December. The script uses several GB of RAM.
+Only open trusted model and pickle files.
 
-split.py writes development.pkl for January through November and test.csv for
-December, with all 40 original columns. train.py uses January through June as a
-fixed reference table. It runs a GridSearchCV over linear regression, a decision tree and random
-forests with 3-fold cross-validation, scored on RMSE and MRE, and refits the
-model with the lowest mean validation RMSE. The fold scores are in validation.csv.
-feature_sets.csv compares three feature sets with cross_val_score, and
-feature_importances.csv and feature_importances.png show the importances of the
-selected model. Model fitting uses seed 42. A new run can differ slightly
-across systems. Only open model and pickle files from a trusted source.
+For each month from April onwards, we calculate local prices from earlier
+months. January through March only supply reference sales. We train on April
+through August to predict September, then extend the training period by one
+month for each of October and November. Each transaction stays in one month.
+
+GridSearchCV compares minima of 5, 10 and 20 sales per leaf on the same
+monthly splits. validation.csv includes the other models, the separate
+forests and their average. We compare mean relative error among candidates
+within 1% of the lowest mean validation RMSE. The selected pair uses ten
+sales per leaf. feature_sets.csv compares inputs at the same settings.
+feature_importances.csv lists the importance of each input for each forest.
+Both forests use seed 42. Rerunning training on a different system can
+produce slightly different results, particularly with tied neighbour distances.
+
+We use approximate distances to find 50 earlier sales in the same property
+group. We rank them by the absolute log ratio of sizes plus a distance
+penalty of up to 0.3. We use both the 10 closest sales and the 10 best
+matches under that ranking. For sales missing coordinates the code uses
+zero coordinates and a missing-location indicator. The neighbours in these
+cases are a common fallback for the group and have no geographic meaning.
+
+Open analysis.ipynb after running the scripts to reproduce the figures and
+error analysis. To run it in the same environment use the following commands.
+
+    python -m pip install jupyter
+    python -m jupyter notebook analysis.ipynb
 
 ## Course material
 
-- [Assignment brief](https://ecampus.esade.edu/mod/resource/view.php?id=5739604)
-- [Lecture 6](https://ecampus.esade.edu/mod/folder/view.php?id=5739481) and [Lyon practice](https://ecampus.esade.edu/mod/folder/view.php?id=5739484) cover data cleaning, aggregation and earlier postcode prices.
-- [Lecture 14](https://ecampus.esade.edu/mod/folder/view.php?id=5739508) and [Lecture 15](https://ecampus.esade.edu/mod/folder/view.php?id=5739514) cover errors, holdouts, cross-validation, GridSearchCV (slides 23 to 29) and comparing several models in one param_grid.
-- [Lecture 17](https://ecampus.esade.edu/mod/folder/view.php?id=5739520), [Practice 19](https://ecampus.esade.edu/mod/folder/view.php?id=5739529) and the [sklearn reference](https://ecampus.esade.edu/mod/resource/view.php?id=5739619) cover trees, random forests and their parameters.
+[Assignment brief](https://ecampus.esade.edu/mod/resource/view.php?id=5739604)
+and [Lyon practice](https://ecampus.esade.edu/mod/folder/view.php?id=5739484)
+cover the sale data and earlier prices. [Lecture 14](https://ecampus.esade.edu/mod/folder/view.php?id=5739508)
+and [Lecture 15](https://ecampus.esade.edu/mod/folder/view.php?id=5739514)
+cover model evaluation and selection. [Lecture 17](https://ecampus.esade.edu/mod/folder/view.php?id=5739520),
+[Lecture 18](https://ecampus.esade.edu/mod/folder/view.php?id=5739526)
+and [Practice 19](https://ecampus.esade.edu/mod/folder/view.php?id=5739529)
+cover forests, neighbours and feature importance. The log-price comparison
+and grouped permutation check extend those exercises.
 
 ## AI use
 
-OpenAI Codex wrote the Python code, ran the experiments and drafted the
-report using the Moodle materials and the assigned dataset. The group should
-verify the analysis and put the report in its own words before submitting.
+The group used Codex and Claude to draft and revise code and report text,
+run model comparisons and check the submission files.

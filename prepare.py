@@ -1,10 +1,10 @@
-"""One observation per sale, with separate rules for land and buildings."""
 from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 KEY = ["id_mutation", "numero_disposition"]
 PRICE = "valeur_fonciere"
+FARM = ["T", "P", "PA", "PC", "PE", "PH", "VI", "VE", "L", "LB"]
 LOTS = [f"lot{i}_numero" for i in range(1, 6)]
 CARREZ = [f"lot{i}_surface_carrez" for i in range(1, 6)]
 TEXT = KEY + ["date_mutation", "nature_mutation", "id_parcelle", "code_commune",
@@ -15,7 +15,6 @@ NUMBERS = ["surface_reelle_bati", "surface_terrain", "nombre_pieces_principales"
 
 
 def read_sales(path, training=False):
-    # Keep leading zeros. The prediction path never even reads the price.
     columns = TEXT + NUMBERS
     if training:
         columns = columns + [PRICE]
@@ -24,8 +23,6 @@ def read_sales(path, training=False):
 
 
 def bundle_rows(df):
-    # A house on land with several uses can appear once for each use.
-    # A lot number or a different parcel can distinguish otherwise identical units.
     parcel = KEY + ["id_parcelle"]
     units = df.loc[df.code_type_local.notna()].drop_duplicates(
         parcel + ["code_type_local", "surface_reelle_bati", "nombre_pieces_principales"] + LOTS
@@ -45,9 +42,13 @@ def bundle_rows(df):
     ).copy()
     plots["building_land"] = plots.surface_terrain.where(plots.code_nature_culture == "AB", 0)
     plots["ground"] = plots.surface_terrain.where(plots.code_nature_culture == "S", 0)
-    land = plots.groupby(KEY, sort=False)[["surface_terrain", "building_land", "ground"]].sum()
+    culture = plots.code_nature_culture.fillna("")
+    plots["garden"] = plots.surface_terrain.where(culture.isin(["J", "AG"]), 0)
+    plots["wood"] = plots.surface_terrain.where(culture.str.startswith("B"), 0)
+    plots["farm"] = plots.surface_terrain.where(culture.isin(FARM), 0)
+    uses = ["surface_terrain", "building_land", "ground", "garden", "wood", "farm"]
+    land = plots.groupby(KEY, sort=False)[uses].sum()
 
-    # Count the same measured lot once even if it appears in different columns.
     areas = []
     for number, area in zip(LOTS, CARREZ):
         part = df.loc[df[area].notna(), parcel + [number, area]]
@@ -58,7 +59,6 @@ def bundle_rows(df):
     groups = df.groupby(KEY, sort=False)
     base = groups.agg(rows=("id_parcelle", "size"), parcels=("id_parcelle", "nunique"),
                       lots=("nombre_lots", "max"), date=("date_mutation", "first"))
-    # Use the location of the largest building, or the largest plot for bare land.
     address = ["code_commune", "code_postal", "adresse_code_voie", "longitude", "latitude"]
     main = df.sort_values(["surface_reelle_bati", "surface_terrain", "id_parcelle"],
                           ascending=[False, False, True]).drop_duplicates(KEY)

@@ -1,4 +1,3 @@
-"""Prepare the fixed 2025 split and export the original December rows."""
 import pandas as pd
 from prepare import ROOT, KEY, PRICE, read_sales, bundle_rows
 
@@ -17,8 +16,6 @@ def prepare():
     test = rows.date_mutation >= "2025-12-01"
     test_ids = rows.index[test]
     print("Eligible rows, December rows:", len(rows), len(test_ids))
-    # Read the file again with every column as a string to keep the original
-    # values and column order, then keep the December rows.
     original = pd.read_csv(SOURCE, dtype=str)
     original.loc[test_ids].to_csv(ROOT / "test.csv", index=False)
 
