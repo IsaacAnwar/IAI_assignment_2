@@ -1,145 +1,133 @@
-Predicting the price of a French property sale
-Introduction to Artificial Intelligence, Assignment 2
+Intro to AI - Assignment 2
 
-The first sale in the file cost €468,000. It appears three times. One row
-describes a garden of 78 m². The next two describe an annex and a house on
-the same 133 m² plot. Adding the rows would give us a price of €1,404,000
-and 344 m² of land. We would then throw out the sale for being too
-expensive. We kept it as one sale with 211 m² of land and a 111 m² house.
+Group K
 
-That example also explains a limit of the model. We know what the buyer
-paid for the whole bundle. We cannot say how much they paid for the
-garden.
+Summary
 
-Which sales we used
+We used French DVF records to estimate how much a property would sell for, given its characteristics and what buyers had paid for similar properties nearby. We averaged the predictions of two random forests and tested them on 106,726 December sales. The root mean squared error (RMSE) was €94,644 and the mean relative error (MRE) was 35.3%, although half of our estimates came within about 19% of the sale price.
 
-We grouped the 2025 DVF records marked Vente by id_mutation and
-numero_disposition. We checked that the rows in each group agreed on the
-price. Of 1,311,291 bundles, 47,002 had no price, 232,470 sold for less
-than €30,000 and 23,798 sold for more than €1 million. That left 1,008,021
-sales, including both endpoints.
+An estate agent looking for a second opinion would have most reason to use the model for flats in areas with plenty of recent sales. The estimates were less reliable for business premises and sales with no recorded unit, where the file often tells us little about what the buyer acquired.
 
-We counted a land area once per parcel and land use within a bundle. For
-buildings we compared the parcel, property type, floor area, room count
-and lot numbers. Two identical flats on the same parcel could still look
-like one flat if their lot numbers are missing. We kept the number of
-source rows and parcels so the model had some indication of how much a
-sale included. For a bundle with several addresses, we used the location
-of the largest building, or the largest plot if there was no building.
+One sale, several rows
 
-How much does a postcode tell us?
+The first sale in the file shows why we had to group the rows before filtering by price. The buyer paid €468,000 for a 111 m² house, an annex and a garden, but the file repeats that price on three rows. The garden occupies 78 m², while the house and annex share a 133 m² plot. Adding the rows would have given us 344 m² of land instead of 211 m² and a price of €1,404,000, high enough to exclude the sale. We can estimate what the whole bundle sold for, but the records give us no way to put a separate price on the garden.
 
-In the Lyon exercise we used earlier sales to calculate a postcode
-average. We tried the same idea here. We used 464,028 sales in January
-through June to calculate local prices. We then fitted models on 437,267
-sales in July through November. We left December aside to see how well we
-could predict a later month. No sale contributed to its own local price.
+We grouped the 2025 records marked Vente by id_mutation and numero_disposition and checked that the rows of each bundle agreed on the price. Of 1,311,291 bundles, 47,002 had no price, 232,470 sold for less than €30,000 and 23,798 sold for more than €1 million. That left 1,008,021 sales.
 
-A postcode average mixes small flats with large houses. We also calculated
-the median price per square metre separately for houses and flats on each
-street, in each municipality and in each postcode. We multiplied the
-postcode and municipality rates by the floor area of the property for
-sale. The forest could use both estimates alongside the building and land
-details. We used zero for missing rates and unreported areas. A missing
-postcode average took the overall January to June average.
+We counted each area once per parcel and land use, keeping gardens, woods and farmland separate. To identify repeated buildings, we compared parcel, property type, floor area, rooms and lot numbers. This can still merge two identical flats if their lot numbers are missing. For sales spanning several addresses, we used the location of the largest building or, for bare land, the largest plot.
 
-We compared the models on the same three validation folds. We kept all
-dispositions of a transaction together and took turns holding out one
-fold. We chose the model with the lowest average root mean squared error,
-or RMSE. This gives large misses in euros more weight. For mean relative
-error, or MRE, we divided each absolute miss by that sale's price and
-averaged the resulting percentages.
+What moves the price?
 
-The linear model used the bundle details, coordinates and postcode
-average. The single tree used all the variables and needed at least 25
-sales per leaf. We used a minimum of five for both simpler forests.
+We set December aside before exploring the data. Across the first eleven months, expensive sales pulled the mean up to €217,438, well above the median of €175,950. Figure 1 shows how much the two main markets overlap. The middle half of house prices ran from €132,000 to €305,000, compared with €110,000 to €257,000 for flats.
 
-Model                              Validation RMSE       MRE
-Linear regression                         €122,674     54.34%
-Single decision tree                       €95,300     38.48%
-Forest without earlier prices              €93,726     39.24%
-Forest with postcode average               €93,585     38.67%
-Full forest, minimum 2 per leaf            €88,695     36.07%
-Full forest, minimum 5 per leaf            €88,341     35.95%
-Full forest, minimum 10 per leaf           €88,427     36.11%
+Floor area looked less useful than we expected until we checked the largest bundle, which covered 669,988 m² of buildings. Across all sales, the Pearson correlation between area and price was just 0.04. Ranking both variables limited the influence of extreme values and gave a Spearman correlation of 0.47. Even for flats of 55 to 65 m², median prices varied from €65,000 in Saint-Étienne to €174,340 in Toulouse and €604,000 in Paris's 11th district. That led us to look for local comparisons.
 
-The postcode average alone cut RMSE by about €140. The local rates, area
-estimates and municipal sales count together cut it by another €5,245 at
-the same leaf size. By comparison, changing the minimum leaf size from
-five to ten raised RMSE by just €86.
+Figure 1. Price by type of bundle, and price against floor area for 5,000 random homes. Each box holds the middle half of the sales. Extreme values are hidden.
 
-A tree can split houses and flats before it considers floor area. This
-lets the same extra room carry a different value in each group. A single
-tree can also depend heavily on a few sales. We fitted the winning forest
-again on all five training months. Each of its 25 trees drew half the
-training sample with replacement. We averaged their predictions.
+How much do nearby sales tell us?
 
-What happened in December
+In the Lyon exercise, we used postcode averages from the previous year so a sale could never influence its own estimate. With only 2025 available, we applied the same principle month by month. For example, September estimates used prices through August, while December estimates used prices through November.
 
-On 106,726 sales, RMSE rose to €96,559 and MRE to 39.15%. The average
-absolute miss was €59,532. Only 49% of predictions came within 20% of the
-sale price. We would use the December figures when deciding how much to
-rely on the model. The validation folds mixed sales from the same five
-months. December tested a later month with a different mix of sales.
+Alongside the postcode average, we calculated median prices per square metre for houses and flats separately by postcode, municipality and street. To find comparable properties, we took the 50 closest earlier sales in the same group and ranked them by similarity in size, giving closer sales a small advantage. We used the median price of the best 10 matches, comparing plot area for land and floor area for buildings.
 
-Type of bundle                     Sales         RMSE       MRE
-Apartment                         37,968      €72,516     25.78%
-House                             47,076      €89,207     37.13%
-House and apartment                  269     €141,946     47.33%
-Includes business premises         7,368     €166,036     63.43%
-Annex only                         2,231      €92,585     67.59%
-No recorded unit                  11,814     €127,858     69.47%
+Figure 2. Spearman correlations for November sales. Local prices come from January to October.
 
-A house or flat can include an annex. We counted any sale with business
-premises in its own group. Those sales made up 6.9% of December but
-accounted for 20.4% of the total squared error. Sales with business
-premises or no recorded unit rose from 14.5% of the training sample to
-18.0% of December sales. Both groups were hard to price. That may explain
-part of the gap between validation and December.
+In Figure 2, the median price of comparable sales tracks the actual price more closely than either the postcode estimate or floor area. The two estimates based on nearby sales also move together, so we checked their contribution as a group rather than interpreting either one in isolation.
 
-We measured market activity by sales volume because the file gives no
-population count. To see whether busy markets looked easier simply because
-they had more flats, we compared houses alone. In municipalities with one
-to nine sales in the first six months, MRE was 43.8% across 12,516 houses.
-In municipalities with at least 100 earlier sales, it fell to 31.7% across
-10,806 houses. Yet RMSE rose from €78,991 to €101,931. Houses in the
-second group sold for €291,294 on average, against €186,104 in the first.
-A smaller percentage miss can still cost more euros.
+Comparing the models
 
-Even among flats, the number of parcels mattered. MRE was 25.2% on one
-parcel and 40.7% on several. A single address tells us less about what the
-buyer received when a sale spans several plots.
+We used January to March for reference prices, trained on April to August and predicted September. We then added September to predict October and repeated the process for November. Table 1 averages these three monthly scores. RMSE gives large euro errors more weight, while MRE averages each absolute error as a percentage of the sale price.
 
-Where the two scores disagree
+Table 1. Average validation scores for September, October and November.
 
-The average prediction was only €1,190 above the average sale price.
-Errors at opposite ends of the market largely cancelled out. Up to
-€100,000, we overestimated by €44,237 on average. These sales contributed
-53% of the total absolute relative error. Above €600,000, we
-underestimated by €228,107 on average. These sales accounted for just 3.8%
-of purchases and 35.3% of the total squared error. We can see this split
-after a sale. An agent cannot use the final price to decide when to trust
-the model.
+Model                                      RMSE    MRE  Mean error
+Average of both forests (selected)      €87,665  33.8%     −€4,727
+Forest with nearby sales, 5 per leaf    €87,304  36.5%      €3,200
+Forest with nearby sales, 10 per leaf   €87,427  36.6%      €3,030
+Forest with nearby sales, 20 per leaf   €87,845  36.8%      €2,904
+Forest with area prices                 €88,397  37.1%      €2,229
+Forest on log price, nearby sales       €89,709  31.7%    −€12,485
+Single decision tree, nearby sales      €95,111  39.2%      €2,859
+Nearest neighbours, k = 10              €98,125  41.1%        €189
+Forest with property details only       €98,791  43.0%       −€527
+Linear regression, postcode average    €125,804  59.1%      €3,173
+
+Of the four neighbourhood sizes we tried, 10 neighbours gave the lowest RMSE, slightly ahead of a forest that knew the property details and coordinates. Once we added area prices to that forest, its RMSE fell by €10,394. Comparable sales nearby cut it by a further €970. By contrast, our grid search showed that reducing the minimum leaf size from 10 sales to 5 saved only €123, so we used 10 for the comparison below.
+
+The two error measures we studied in class led us to try one change to the forest. Suppose we predict €70,000 for a property that sells for €50,000 and €520,000 for one that sells for €500,000. Both estimates miss by €20,000, so they contribute equally to squared error in euros, even though the first is 40% too high and the second only 4%. We kept the same forest settings but trained a second forest on the logarithm of price, so the first mistake carried more weight. After converting predictions back to euros, MRE fell from 36.6% to 31.7%, but RMSE rose by €2,282 and the estimates averaged €12,485 below the sale price.
+
+To limit the cost in euros, we chose the lowest MRE among models within 1% of the best RMSE. Averaging the two predictions in euros reduced MRE to 33.8% at a cost of €361 over the best RMSE. We refitted both forests on 676,855 April to November sales, using 40 trees per forest, half the sample per tree and 40% of inputs per split.
+
+What do the forests rely on?
+
+In class we used feature importance to see which inputs helped a tree split the training data. We wanted to know whether the forests still relied on those inputs when pricing new sales. Imagine giving a Paris flat the nearby sales of a property in Toulouse while keeping its own details and sale price unchanged. To measure this effect across 20,000 December sales, we shuffled related inputs together three times and averaged the rise in RMSE. This is called grouped permutation importance. Shuffling nearby sales raised RMSE by €74,917. The €970 difference in Table 1 answers a separate question, since a forest trained without nearby sales can learn to use area prices instead.
+
+Figure 3. Increase in RMSE after shuffling each group of inputs, average of three runs.
+
+What happened in December?
+
+December RMSE reached €94,644, almost €7,000 above the validation average, while MRE rose to 35.3%. The average absolute error was €56,557 and 52% of predictions came within 20% of the sale price. One month gives us a useful check on future performance, though it cannot tell us how the model would fare in a different market.
+
+Sales with business premises or no recorded unit rose from 15.5% of the validation sample to 18.0% of December sales. When we weighted each property type by its share during validation, December RMSE fell to €92,720 and MRE to 34.6%. The change in mix accounts for about a quarter of the RMSE gap and nearly half the MRE gap, leaving the rest unexplained.
+
+Table 2. December results by type of bundle.
+
+Type                     Sales      RMSE    MRE  Within 20%
+Flat                    37,968   €69,233  23.3%       64.3%
+House                   47,076   €85,858  34.7%       51.1%
+House and flat             269  €140,084  50.4%       37.9%
+Annex only               2,231   €95,844  55.7%       27.2%
+With business premises   7,368  €168,104  57.9%       31.6%
+No recorded unit        11,814  €127,817  58.6%       31.6%
+
+Flats had the lowest errors even when the sale included an annex. We grouped sales that included business premises separately because they can combine several uses. Those bundles accounted for 6.9% of sales but 21.8% of the total squared error.
+
+Does it work everywhere?
+
+Among the 90 departments with at least 300 December sales, MRE ranged from 22.6% in Val-de-Marne to 55.2% in Cantal. Four of the five lowest errors came from the Paris region, while the fifth came from Haute-Garonne, which includes Toulouse.
+
+Figure 4. December predictions against sale prices, and MRE by area in mainland France and Corsica. The map leaves out areas with fewer than 20 sales.
+
+To check whether busier markets looked easier just because they had more flats, we compared houses alone. MRE fell from 41.5% in municipalities with 1 to 19 earlier sales to 29.3% in those with at least 200. Houses in the busier markets sold for €293,675 on average, compared with €184,288 elsewhere in this comparison, so even with lower percentage errors, RMSE rose from €77,072 to €97,559.
+
+Paris had the highest MRE for flats among the ten cities we compared, at 28.7%, yet 69% of estimates came within 20% of the sale price. Just 95 of the 2,465 Paris flats sold for €100,000 or less and accounted for 34% of the city's total relative error on flats. Excluding them would bring MRE down to 19.8%, but an agent would have no way to identify those sales in advance.
+
+Among flats, MRE rose from 19.9% for the 10,748 sales of up to 40 m² to 56.7% for the 872 above 160 m². Bundles spanning several parcels also proved harder to price, with an MRE of 35.6% compared with 22.7% for a single parcel.
+
+Where do the two scores disagree?
+
+Table 3 splits the December sales by price.
+
+Table 3. December results by sale price. A positive mean error is an overestimate.
+
+Sale price             Sales      RMSE    MRE  Mean error
+Up to €100,000        26,498   €66,799  72.6%     €37,939
+€100,001 to €300,000  58,223   €61,353  23.0%      €4,739
+€300,001 to €600,000  17,929  €115,139  21.1%    −€52,315
+Over €600,000          4,076  €305,704  32.0%   −€242,810
+
+Cheap sales drive one score and expensive sales drive the other. Sales of up to €100,000 were 25% of December and 51% of the total relative error. Sales above €600,000 were 4% of December and 40% of the total squared error. The forests pull both ends towards the middle because they average similar past sales. An agent cannot use Table 3 to decide when to trust the model, because the final price is still unknown.
+
+A 70 m² flat in the 6th district of Paris illustrates the first problem. The model predicted €730,519 against a recorded price of €30,000, while comparable flats nearby sold for a median of about €799,000. The file cannot tell us why this sale was so different. In Châteaubriant the error went the other way, with a 617 m² plot selling for €971,485 against an estimate of €67,176. Of the 15 largest errors in euros, 13 involved bundles with no recorded unit and the other two involved only an annex.
 
 How an estate agency could use it
 
-We would start with a second opinion on a proposed listing price. An agent
-would enter the property details before meeting the seller. If the model's
-estimate differed from the proposed price by more than 20% of that price,
-the agent would check recent sales on the street and ask about renovations
-or condition. The file records neither. The agent would decide whether to
-change the proposal after reviewing that evidence.
+Before meeting a seller, the agent would enter the property details and get an estimate with the nearby sales behind it. If the agent's proposed price differed from the estimate by more than 20%, the agent would look at those sales again and ask about renovations and condition. The agent would then decide whether to change the price.
 
-We would try this first for one flat on one parcel with a recorded floor
-area, an earlier flat sale on the street and at least 100 earlier sales in
-the municipality. Of 21,974 December sales that met those conditions,
-14,135 predictions came within 20% of the sale price. That still leaves
-7,839 outside the range. The file has no asking prices, so this test
-cannot tell us how often the proposed alert would help. We would record
-the agent's original estimate and any revision, then compare both with the
-eventual sale price before expanding the trial.
+We would start with single flats on one parcel where we know the floor area and have at least one earlier flat sale on the street and 200 earlier sales in the municipality. Among the 24,154 qualifying sales in December, MRE was 20.8% and 16,395 predictions came within 20% of the price. That leaves 7,759 outside the range, which is why the agent should review the evidence before changing the asking price.
+
+Limitations to address first
+
+Two flats in the same building can differ in condition, floor level, view and energy rating. The agency would need to record these details to explain price differences that the DVF file misses.
+
+The €30,000 Paris sale could enter the next set of comparisons, so an agent should check unusual transactions before relying on them to price another flat.
+
+Because our comparisons all come from 2025, the agency should refresh them as new sales arrive. When coordinates are missing, the model uses the same fallback location for an entire group, so an agent must check whether the sales are actually nearby.
+
+The file records sale prices but no asking prices, so the December test cannot tell us whether the alert would have helped. During the trial we would compare the agent's initial and revised estimates with the final sale price to see how often a review brought the estimate closer.
 
 Source
 
 French DVF, 2025 sales, October 2026 release supplied on Moodle.
+
 https://ecampus.esade.edu/mod/url/view.php?id=5916097
