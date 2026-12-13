@@ -34,12 +34,14 @@ def score():
                             labels=["0 sales", "1-9", "10-99", "100+"])
     data["price_band"] = pd.cut(truth, [0, 100000, 300000, 600000, 1000000],
                                 labels=["Up to 100k", "100k to 300k", "300k to 600k", "Over 600k"])
-    data["complexity"] = np.where(data.parcels == 1, "One parcel", "Several parcels")
+    data["complexity"] = "Several parcels"
+    data.loc[data.parcels == 1, "complexity"] = "One parcel"
     data["all_sales"] = "December"
     # This rule can be applied before knowing the price.
     simple = ((data.kind == "Apartment") & (data.flat == 1) & (data.parcels == 1)
               & (x.town_sales >= 100) & (x.street_m2 > 0) & (data.built > 0))
-    data["use"] = np.where(simple, "Review candidate", "Other sales")
+    data["use"] = "Other sales"
+    data.loc[simple, "use"] = "Review candidate"
     reports = {col: summarize(data, col) for col in
                ["all_sales", "kind", "volume", "price_band", "complexity", "use"]}
     for kind in ["House", "Apartment"]:

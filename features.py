@@ -28,8 +28,9 @@ def features(data, tables):
     x["post_mean"] = data.code_postal.map(tables["mean"]).fillna(tables["overall"])
     x["town_sales"] = data.code_commune.map(tables["sales"]).fillna(0)
     for name, col in LOCATIONS.items():
-        index = pd.MultiIndex.from_frame(data[[col, "kind"]])
-        x[name + "_m2"] = tables[name].reindex(index).fillna(0).to_numpy()
+        table = tables[name].rename(name + "_m2").reset_index()
+        merged = data[[col, "kind"]].merge(table, on=[col, "kind"], how="left")
+        x[name + "_m2"] = merged[name + "_m2"].fillna(0).to_numpy()
     # Zero means no comparable home. A street with only one sale can be noisy,
     # so we also give the model the broader municipality and postcode values.
     for name in ["post", "town"]:

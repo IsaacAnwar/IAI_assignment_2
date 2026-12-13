@@ -17,16 +17,16 @@ def prepare():
     test = rows.date_mutation >= "2025-12-01"
     test_ids = rows.index[test]
     print("Eligible rows, December rows:", len(rows), len(test_ids))
-    # Read in chunks to preserve the original strings and column order.
-    with (ROOT / "test.csv").open("w", encoding="utf-8", newline="") as out:
-        for i, block in enumerate(pd.read_csv(SOURCE, dtype=str, chunksize=100000)):
-            block.loc[block.index.isin(test_ids)].to_csv(out, index=False, header=(i == 0))
+    # Read the file again with every column as a string to keep the original
+    # values and column order, then keep the December rows.
+    original = pd.read_csv(SOURCE, dtype=str)
+    original.loc[test_ids].to_csv(ROOT / "test.csv", index=False)
 
     dev = bundle_rows(rows.loc[~test])
     dev[PRICE] = price.reindex(dev.index)
     assert dev[PRICE].notna().all()
     print("Development bundles:", len(dev))
-    print(pd.crosstab(dev.kind, dev.date < "2025-07-01"))
+    print(dev.groupby([dev.kind, dev.date < "2025-07-01"]).size())
     print(dev.describe().T.to_string())
     dev.to_pickle(ROOT / "development.pkl")
 
